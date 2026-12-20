@@ -183,6 +183,10 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
+		// 		This section converts the note ID extracted from the URL into an integer and checks whether it is valid before updating an existing note. The strconv.Atoi(idText) function converts the string stored in idText into an integer because URL values are initially read as text, while our Note structure uses an integer for its ID field. For example, if the client sends a PUT request to /notes/2, the idText variable contains "2", and strconv.Atoi() converts it into the integer 2. The function returns two values: id, which stores the converted integer, and err, which contains information about whether the conversion was successful. The if err != nil || id < 1 condition checks two possible problems: err != nil means the ID could not be converted into a number, such as when the URL contains /notes/abc, while id < 1 checks whether the converted ID is zero or a negative number. The || operator means OR, so the condition becomes true if either problem occurs. When that happens, http.Error() sends an "Invalid note ID" message with the HTTP status code 400 Bad Request, and return immediately stops the handler function to prevent an invalid update operation. We use this validation to ensure that the API receives a valid positive integer before searching for the note that needs to be updated.
+
+		// Example: /notes/2 produces integer 2 and passes validation, while /notes/abc, /notes/0 and /notes/-2 are rejected.
+
 		var updatedNote Note
 
 		err = json.NewDecoder(r.Body).Decode(&updatedNote)
@@ -190,6 +194,17 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "Invalid JSON", http.StatusBadRequest)
 			return
 		}
+
+		// 		This section receives the new information that the client wants to use when updating an existing note in our Notes Management API. First, var updatedNote Note creates a variable named updatedNote using our previously defined Note structure, which contains the ID, title and content fields. We use a separate variable called updatedNote to temporarily hold the new information without immediately changing the original note stored in our notes slice. Next, json.NewDecoder(r.Body).Decode(&updatedNote) reads the JSON data sent by the client in the HTTP request body and converts it into the Go updatedNote structure. Here, r.Body contains the incoming request data, json.NewDecoder() creates a JSON decoder, and Decode(&updatedNote) places the decoded information into the variable using its memory address. The err variable stores any error that occurs during the decoding process, while if err != nil checks whether the JSON could not be decoded correctly. If an error occurs, http.Error() sends an "Invalid JSON" message with the HTTP status code 400 Bad Request, and return immediately stops the handler function so invalid data is not used to update the note. If decoding succeeds, the application can continue to search for the existing note and replace its title and content with the newly received values. We use this process because a PUT request needs to receive the updated information from the client before changing the existing resource.
+
+		// Example: When Postman sends a PUT request to /notes/2 with the following JSON, the information is decoded into updatedNote:
+
+		// 		{
+		//     "title": "Go Backend Development",
+		//     "content": "Learning REST APIs"
+		// }
+
+		// Important: This code only receives and decodes the new information. It does not update the original note yet; that happens in the next section using the notes slice.
 
 		for i, note := range notes {
 			if note.ID == id {

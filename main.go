@@ -136,9 +136,32 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 
 		notes = append(notes, note)
 
+		// This section is responsible for receiving information from the client, converting the incoming JSON data into a Go Note structure, assigning a unique ID and adding the new note to our application's storage. First, var note Note creates a variable named note using our previously defined Note structure, which contains the ID, title and content fields. The json.NewDecoder(r.Body).Decode(&note) expression reads the JSON data sent by the client in the HTTP request body and converts it into the Go note variable; here, r.Body contains the incoming request data, json.NewDecoder() creates a JSON decoder, and Decode(&note) stores the decoded information in the variable using its memory address. The err variable receives any error that occurs during decoding, and the if err != nil condition checks whether the JSON data could not be decoded correctly. If an error occurs, http.Error() sends an "Invalid JSON" message with the HTTP status code 400 Bad Request, and return stops the handler so invalid data is not added to storage. After successful decoding, note.ID = nextID assigns the next available ID to the new note, while nextID++ increases the counter by one so the next note receives a different ID. Finally, notes = append(notes, note) adds the newly created note to the existing notes slice, allowing the application to store and retrieve it while the server is running. We use this process because a REST API needs to receive client data, validate that it can be read, assign an identifier and store the new resource.
+
+		// Example
+
+		// If Postman sends this JSON:
+
+		// 		{
+		//     "title": "Learning Go",
+		//     "content": "My first API project"
+		// }
+
+		// And nextID is currently 4, the application creates:
+
+		// 		{
+		//     "id": 4,
+		//     "title": "Learning Go",
+		//     "content": "My first API project"
+		// }
+
+		// Important: This code checks whether the JSON can be decoded, but it does not yet validate whether the title or content is empty. Also, the new note is stored in memory, so it will disappear when the server restarts.
+
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusCreated)
 		json.NewEncoder(w).Encode(note)
+
+		// This section sends a response back to the client after a new note has been successfully created in our Notes Management API. First, w.Header().Set("Content-Type", "application/json") sets the HTTP response header to tell the client that the server is returning data in JSON format, allowing applications such as Postman to recognise and display the response correctly. Next, w.WriteHeader(http.StatusCreated) sends the HTTP status code 201 Created, which tells the client that the server has successfully created a new resource. We use http.StatusCreated instead of the usual 200 OK because the purpose of this POST request is to create a new note. Finally, json.NewEncoder(w).Encode(note) converts the newly created Go Note structure into JSON and writes it into the HTTP response, allowing the client to see the note's ID, title and content. For example, if a client creates a note with the title "Learning Go" and the content "My first API project", the server responds with status 201 Created and returns the complete note as JSON. We use these three operations to confirm that the note was successfully created and provide the client with the details of the newly created resource.
 
 	// PUT: Update an existing note
 	case http.MethodPut:
@@ -149,6 +172,10 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 		}
 
 		idText := strings.TrimPrefix(r.URL.Path, "/notes/")
+
+		// 		This section prepares our Notes Management API to update an existing note using the HTTP PUT method. The case http.MethodPut: statement tells Go to execute this block when a client sends a PUT request, which is commonly used to update an existing resource. For example, if a client wants to update the note with ID 2, it sends a request to /notes/2. Before processing the update, strings.HasPrefix(r.URL.Path, "/notes/") checks whether the requested URL path begins with /notes/, ensuring that the request follows the expected format for an individual note. The exclamation mark (!) reverses the condition, meaning the if block executes when the URL does not start with /notes/. If the URL is incorrect, http.NotFound(w, r) sends a 404 Not Found response to the client, and return stops the handler function to prevent further processing. If the URL is valid, the application continues to strings.TrimPrefix(r.URL.Path, "/notes/"), which removes /notes/ from the beginning of the URL path and stores the remaining value in the idText variable. For example, when the client sends /notes/2, idText receives "2". We need this ID because the application must identify which existing note the client wants to update before processing the new information.
+
+		// Example: PUT /notes/2 → Check URL format → Remove /notes/ → Extract "2" → Continue with the update process.
 
 		id, err := strconv.Atoi(idText)
 		if err != nil || id < 1 {

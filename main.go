@@ -262,11 +262,15 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 			}
 		}
 
+		// This code searches through the notes slice to find and delete a note using its ID. The for i, note := range notes loop goes through every note in the slice, where i represents the current note's index (position) and note represents the current note's data. The if note.ID == id condition checks whether the current note's ID matches the ID requested by the user. When a match is found, notes[:i] creates a slice containing all elements before the matching note, while notes[i+1:] creates another slice containing all elements after it. The append() function joins these two parts together, effectively removing the matching note from the original slice. The three dots (...) expand the second slice so its elements can be added individually. For example, if the slice contains notes with IDs 1, 2, 3 and the user deletes ID 2, the updated slice will contain only IDs 1 and 3. Next, fmt.Fprintln(w, "Note deleted successfully") sends a success message to the HTTP response, and return immediately stops the handler because the deletion is complete.
+
 		http.Error(w, "Note not found", http.StatusNotFound)
 
 	default:
 		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
 	}
+
+	// This code handles two situations where the API cannot complete the requested operation. The first line, http.Error(w, "Note not found", http.StatusNotFound), sends an error response when the API cannot find a note with the requested ID. Here, w is the HTTP response writer, "Note not found" is the message sent to the client, and http.StatusNotFound represents the HTTP status code 404, which means the requested resource does not exist. The default section belongs to the switch r.Method statement and runs when the incoming HTTP request uses a method that the API does not support, such as PATCH or OPTIONS. The line http.Error(w, "Method not allowed", http.StatusMethodNotAllowed) sends an error message with HTTP status code 405, meaning the requested HTTP method is not allowed by this API. These responses help clients understand why their requests could not be completed instead of leaving them without a clear explanation.
 }
 
 func main() {
@@ -277,3 +281,5 @@ func main() {
 
 	log.Fatal(http.ListenAndServe(":8080", nil))
 }
+
+// The `main()` function is the starting point of a Go application, which means Go executes this function when you run the program. The line `http.HandleFunc("/", homeHandler)` registers `homeHandler` as the function responsible for handling incoming HTTP requests. The `/` is the URL path pattern, so requests to paths such as `/notes` and `/notes/1` are handled by this function. Next, `fmt.Println("Notes API running at http://localhost:8080")` displays a message in the terminal to let you know that the API is starting at the specified address. The most important line is `log.Fatal(http.ListenAndServe(":8080", nil))`. The `http.ListenAndServe()` function starts an HTTP server and listens for incoming requests on port `8080`. The `":8080"` value tells the server which port to use, while `nil` tells Go to use the default HTTP request handler registered with `http.HandleFunc()`. The `log.Fatal()` function reports an error and stops the program if the server cannot start or encounters a fatal error. Once the server is running, you can open `http://localhost:8080/notes` in your browser or send requests using Postman to test your Notes API.

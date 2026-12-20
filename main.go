@@ -238,11 +238,19 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 
 		idText := strings.TrimPrefix(r.URL.Path, "/notes/")
 
+		// 		This line extracts the note ID from the URL when a client wants to delete a specific note from our Notes Management API. The r.URL.Path expression retrieves the path portion of the incoming HTTP request URL, while strings.TrimPrefix() removes the specified text from the beginning of that path. The first argument, r.URL.Path, is the original URL path, and the second argument, "/notes/", is the prefix we want to remove. The idText variable stores the remaining value as a string because information extracted from a URL is initially treated as text. For example, when a client sends a DELETE request to /notes/3, strings.TrimPrefix() removes /notes/ and leaves "3", which is stored in idText. We need this extracted ID because the application must identify exactly which note the client wants to delete before searching through the notes slice. This line only extracts the ID; it does not delete anything yet. In the next step, we convert the extracted string into an integer using strconv.Atoi() so it can be compared with the integer IDs stored in our Note structures.
+
+		// Example: DELETE /notes/3 → Remove /notes/ → Extract "3" → Prepare to find note ID 3.
+
 		id, err := strconv.Atoi(idText)
 		if err != nil || id < 1 {
 			http.Error(w, "Invalid note ID", http.StatusBadRequest)
 			return
 		}
+
+		//This section converts the note ID extracted from the URL into an integer and checks whether it is valid before deleting a note from our Notes Management API. The strconv.Atoi(idText) function from Go's strconv package converts the string stored in idText into an integer because URL values are initially treated as text, while the ID field in our Note structure uses the int data type. For example, if a client sends a DELETE request to /notes/3, the idText variable contains "3", and strconv.Atoi() converts it into the integer 3. The function returns two values: id, which stores the converted number, and err, which indicates whether the conversion was successful. The if err != nil || id < 1 condition checks whether the conversion failed or whether the ID is less than 1. The || operator means OR, so if either condition is true, the application executes the error-handling code. For example, /notes/abc causes a conversion error, while /notes/0 and /notes/-2 contain invalid IDs because they are not positive numbers. In these situations, http.Error() sends an "Invalid note ID" message with the HTTP status code 400 Bad Request, and return immediately stops the handler function to prevent an invalid deletion operation. We use this validation to ensure that the API receives a valid positive integer before searching for the note that needs to be deleted.
+
+		// Example: /notes/3 becomes integer 3 and passes validation, while /notes/abc, /notes/0 and /notes/-2 are rejected.
 
 		for i, note := range notes {
 			if note.ID == id {

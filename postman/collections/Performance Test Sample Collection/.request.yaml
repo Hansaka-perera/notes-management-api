@@ -1,0 +1,30 @@
+$kind: http-request
+name: ""
+url: http://localhost:8080/
+method: POST
+body:
+  type: json
+  content: "{\r
+
+    \    \"title\": \"Learning Go\",\r
+
+    \    \"content\": \"My first POST request\"\r
+
+    \r
+
+    }\r
+
+    \r
+
+    \r
+
+    \r
+
+    \r
+
+    \r
+
+    \r
+
+    \r\n"
+order: 1000

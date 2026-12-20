@@ -1,0 +1,221 @@
+package main
+
+import (
+	"encoding/json"
+	"fmt"
+	"log"
+	"net/http"
+	"strconv"
+	"strings"
+)
+
+// This code tells Go that our program belongs to the main package, which means it is an executable
+// application that can run directly. The import statement allows us to use existing Go packages instead
+// of writing everything ourselves. encoding/json helps our application convert data between JSON
+// and Go structures, which is important when receiving data from Postman or sending responses back.
+// fmt helps us print messages, display information and format text. log helps us record application
+// messages and report errors, such as when our server fails to start. net/http provides the tools to
+// create an HTTP server, receive requests, handle routes and send responses to clients. strconv helps
+// convert values between strings and numbers, for example converting the URL ID "5" into the integer 5.
+//  Finally, strings provides tools for working with text, such as removing /notes/ from a URL using
+// strings.TrimPrefix(). Together, these packages provide the basic functionality needed to build
+// our Go Notes Management API without installing any external libraries.
+
+type Note struct {
+	ID      int    `json:"id"`
+	Title   string `json:"title"`
+	Content string `json:"content"`
+}
+
+// In Go, a struct is a way to create your own data type by grouping multiple related values together. In our Notes Management API, we need to store information about each note, such as its ID, title and content, so we create a structure called Note using the type keyword followed by the structure name and the struct keyword. Inside the structure, we define three fields: ID, which uses the int data type because note IDs are whole numbers; Title, which uses the string data type because a note title contains text; and Content, which also uses string because the note's content is written text. The text inside backticks, such as `json:"id"`, is called a struct tag. It tells Go's JSON package what name to use when converting the Go fields into JSON or reading JSON into a Go structure. For example, the Go field ID becomes "id" in JSON, Title becomes "title", and Content becomes "content". We use this structure because every note should follow the same format, making it easier to create, store, update, retrieve and send notes through our API. Without this structure, we would need to manage each note's ID, title and content separately, which would make our code harder to organise and maintain.
+
+// Temporary in-memory storage
+var notes = []Note{
+	{ID: 1, Title: "Go Basics", Content: "Learning Go"},
+	{ID: 2, Title: "Backend Learning", Content: "Learning APIs"},
+	{ID: 3, Title: "My First API", Content: "Building a project"},
+}
+
+var nextID = 4
+
+// In this section, we create a variable called notes to store multiple notes while our Go application is running. The var keyword declares a variable, and notes is the variable name. The []Note means that this variable is a slice of Note structures, which allows us to store multiple notes in one collection. A slice is a flexible collection in Go that can grow or shrink as we add or remove elements. We use []Note because our application needs to manage many notes rather than just one. The curly braces {} contain the initial notes that we want to store when the application starts. Each note uses the Note structure we created earlier: ID represents the unique identification number, Title stores the note title, and Content stores the note text. For example, the first note has ID 1, title "Go Basics" and content "Learning Go". The second and third entries follow the same structure. The comment // Temporary in-memory storage explains that these notes are stored temporarily in the computer's memory (RAM), not in a database or permanent file. This means the notes remain available while the server is running, but they disappear when the application stops or restarts. Finally, var nextID = 4 creates another variable that controls the next ID assigned to a newly created note. We set it to 4 because our initial notes already use IDs 1, 2 and 3. When a new note is created, the application can assign the current nextID to that note and increase the variable by one using nextID++, ensuring that each newly created note receives a different ID.
+
+// Example: Adding a new note
+
+// note.ID = nextID
+// nextID++
+// notes = append(notes, note)
+
+// If nextID is currently 4, the new note receives ID 4, nextID++ changes the next available ID to 5, and append() adds the new note to the notes slice.
+// Important: In-memory storage is useful for learning and testing CRUD operations, but it is not suitable for permanent data storage because the information is lost when the application restarts.
+
+func homeHandler(w http.ResponseWriter, r *http.Request) {
+
+	switch r.Method {
+
+	// In this section, we create a function called homeHandler that is responsible for handling incoming HTTP requests from clients such as web browsers or Postman. The func keyword tells Go that we are defining a function, and homeHandler is the name of that function. The two parameters inside the parentheses provide the information and tools needed to handle an HTTP request: w http.ResponseWriter is used to send a response back to the client, such as JSON data, a success message or an error message, while r *http.Request contains information about the incoming request, including the HTTP method, URL path, headers and request body. The * symbol before http.Request means that r is a pointer to a request object, allowing the function to access the original request information without copying the entire structure. Inside the function, we use switch r.Method to check which HTTP method the client used when sending the request. A switch statement allows Go to compare a value against multiple possible cases and execute the matching block of code. For example, if the client sends a GET request, the application can execute the code for retrieving notes; if the client sends a POST request, it can execute the code for creating a new note; if the client sends a PUT request, it can update an existing note; and if the client sends a DELETE request, it can remove a note. We use this function and switch statement because our Notes Management API needs one place to receive HTTP requests and decide what action should happen based on the client's requested operation.
+
+	// The func keyword defines a function, and homeHandler is the function's name. The w parameter has the type http.ResponseWriter, which provides the ability to send responses back to the client. The r parameter has the type *http.Request, which contains information about the incoming HTTP request, such as its method, URL, headers and body. The asterisk (*) indicates that r is a pointer to an HTTP request. Inside the function, switch r.Method checks which HTTP method the client used. The switch statement allows the program to choose different actions depending on the request method, such as GET for retrieving notes, POST for creating notes, PUT for updating notes and DELETE for removing notes. We use this function to organise HTTP request handling in one place, making our API easier to understand and maintain.
+
+	// GET: Get all notes or one note
+	case http.MethodGet:
+
+		// The case keyword defines one possible condition inside a switch statement, while http.MethodGet is a predefined constant from Go's net/http package that represents the HTTP GET method. When a client, such as Postman or a web browser, sends a GET request to our Notes API, Go checks the request method using switch r.Method and executes the code inside this GET case if the method matches. We use GET requests when we want to retrieve or read information from the server without creating, updating or deleting data. In our Notes Management API, a GET request allows clients to retrieve all available notes or request a specific note using its ID. For example, GET /notes retrieves all notes, while GET /notes/2 retrieves only the note with ID 2. This separates the reading operation from other API operations and helps our application handle different HTTP requests correctly.
+
+		// Get all notes
+		if r.URL.Path == "/notes" {
+			w.Header().Set("Content-Type", "application/json")
+			json.NewEncoder(w).Encode(notes)
+			return
+		}
+
+		// This section is responsible for retrieving all notes stored in our Notes Management API. The comment // Get all notes describes the purpose of this code, while the if statement checks whether the requested URL path is exactly /notes using r.URL.Path. For example, when a client sends a GET request to http://localhost:8080/notes, the condition becomes true and the code inside the if block executes. The w.Header().Set("Content-Type", "application/json") line sets the response header to tell the client that the server is sending JSON data, so applications such as Postman can identify the response format correctly. The json.NewEncoder(w).Encode(notes) line converts the notes slice, which contains all the stored Go Note structures, into JSON and writes that data into the HTTP response so the client can see all available notes. Finally, the return statement immediately stops the current handler function after sending the response, preventing the program from continuing into the code responsible for retrieving a single note. We use this section to allow clients to retrieve the complete collection of notes through one GET endpoint without changing or deleting any stored information.
+
+		// Get one note
+		if !strings.HasPrefix(r.URL.Path, "/notes/") {
+			http.NotFound(w, r)
+			return
+		}
+
+		// This section checks whether the incoming URL is correctly formatted for retrieving a single note by its ID. The comment // Get one note describes the purpose of this code, while r.URL.Path accesses the path portion of the incoming request URL. The strings.HasPrefix() function checks whether that path starts with the text "/notes/". For example, if a client sends a GET request to /notes/2, the function returns true because the URL starts with /notes/, meaning it has the expected format for a single-note request. However, if the client sends a request to /products/2, the function returns false because the path does not start with /notes/. The exclamation mark (!) reverses the result, so !strings.HasPrefix() means the condition becomes true when the URL does not start with /notes/. In that situation, http.NotFound(w, r) sends an HTTP 404 Not Found response to the client, indicating that the requested URL was not found, and return immediately stops the handler function so no further code is executed. We use this check to ensure that requests for individual notes follow the expected URL format before attempting to extract and process the note ID.
+
+		idText := strings.TrimPrefix(r.URL.Path, "/notes/")
+
+		// 		This line extracts the note ID from the URL by removing the "/notes/" prefix from the request path. The idText variable stores the result as a string, and the := operator declares this variable and automatically determines its data type from the assigned value. The r.URL.Path expression accesses the path of the incoming HTTP request; for example, if the client sends a GET request to /notes/5, the path will be "/notes/5". We then use strings.TrimPrefix() from Go's strings package to remove "/notes/" from the beginning of that path, leaving only "5". The first argument is the original text that we want to process, and the second argument is the prefix that we want to remove. We store the remaining value in idText because our application needs to identify which note the client wants to retrieve, update or delete. At this stage, the ID is still a string rather than an integer, so we will convert it into an integer using strconv.Atoi() in the next step.
+
+		// Example: /notes/5 → strings.TrimPrefix() → "5".
+
+		id, err := strconv.Atoi(idText)
+		if err != nil || id < 1 {
+			http.Error(w, "Invalid note ID", http.StatusBadRequest)
+			return
+		}
+
+		// 		This section converts the note ID extracted from the URL into an integer and checks whether it is valid before the application continues. The strconv.Atoi() function from Go's strconv package converts a string into an integer, because the ID extracted from a URL is initially stored as text. For example, if idText contains "5", strconv.Atoi(idText) converts it into the integer 5 and returns two values: id, which stores the converted number, and err, which indicates whether the conversion was successful. The if statement then checks two conditions using the || operator, which means OR. The first condition, err != nil, checks whether the conversion failed; for example, if the URL contains /notes/abc, Go cannot convert "abc" into an integer, so an error is returned. The second condition, id < 1, checks whether the converted ID is less than 1, preventing invalid values such as zero and negative numbers from being accepted. If either condition is true, http.Error() sends an error message called "Invalid note ID" to the client with the HTTP status code 400 Bad Request, and return immediately stops the handler function. We use this validation to make sure the note ID is a valid positive integer before searching for the requested note.
+
+		// Example: /notes/5 becomes integer 5 and passes validation, while /notes/abc, /notes/0 and /notes/-2 are rejected.
+
+		for _, note := range notes {
+			if note.ID == id {
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(note)
+				return
+			}
+		}
+
+		// 		This section searches through the notes slice to find a specific note that matches the ID provided in the URL. We use a for loop with range because a slice can contain multiple notes, and we need to check each note until we find the one we want. In for _, note := range notes, the range notes expression goes through every note in the slice one by one, the underscore (_) ignores the current item's position or index because we don't need it, and the variable note represents the current Note structure being checked. Inside the loop, if note.ID == id compares the ID of the current note with the ID extracted from the URL; the == operator checks whether both values are equal. For example, if the client requests /notes/2, the loop checks the first note with ID 1, then the second note with ID 2, and finds a match. Once a matching note is found, w.Header().Set("Content-Type", "application/json") tells the client that the response contains JSON data, while json.NewEncoder(w).Encode(note) converts the matching Go Note structure into JSON and sends it back to the client. Finally, return immediately stops the handler function because the requested note has already been found and returned. We use this loop to retrieve one specific note from the collection without returning all the other notes.
+
+		// Example: If the client requests /notes/2, the loop finds the note with ID 2 and returns only that note as JSON.
+
+		http.Error(w, "Note not found", http.StatusNotFound)
+
+		// This line handles the situation where the requested note does not exist in our Notes Management API. Before reaching this line, the application searches through the notes slice using a for loop and checks whether any note has an ID matching the ID provided in the URL. If a matching note is found, the application returns that note as JSON and stops the handler using return, so this error line is not executed. However, if the loop finishes without finding a matching note, the application reaches http.Error(), which sends an error response to the client. The first argument, w, provides access to the HTTP response, the second argument, "Note not found", is the error message displayed to the client, and http.StatusNotFound represents the HTTP status code 404 Not Found. For example, if a client requests GET /notes/99 but there is no note with ID 99, the server responds with a 404 error instead of returning an empty or incorrect note. We use this response to clearly inform the client that the requested resource does not exist.
+
+		// Example: GET /notes/99 → 404 Not Found → "Note not found".
+
+	// POST: Create a new note
+	case http.MethodPost:
+
+		if r.URL.Path != "/notes" {
+			http.NotFound(w, r)
+			return
+		}
+
+		// This section checks whether the incoming request uses the correct URL path for creating a new note in our Notes Management API. The if statement checks a condition, while r.URL.Path retrieves the path portion of the incoming request URL. The != operator means "not equal to", so r.URL.Path != "/notes" checks whether the requested path is different from /notes. For example, when a client sends a POST request to /notes, the condition is false because the URL path matches the expected path, allowing the application to continue executing the code that creates a new note. However, if the client sends a POST request to /products or /notes/5, the condition becomes true because those paths do not match /notes. In that situation, http.NotFound(w, r) sends an HTTP 404 Not Found response to the client, and return immediately stops the handler function so that no note is created using an incorrect URL. We use this check to ensure that the POST operation is performed only through the correct /notes endpoint, keeping our API routes organised and preventing requests to unintended paths from creating notes.
+
+		var note Note
+
+		err := json.NewDecoder(r.Body).Decode(&note)
+		if err != nil {
+			http.Error(w, "Invalid JSON", http.StatusBadRequest)
+			return
+		}
+
+		note.ID = nextID
+		nextID++
+
+		notes = append(notes, note)
+
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusCreated)
+		json.NewEncoder(w).Encode(note)
+
+	// PUT: Update an existing note
+	case http.MethodPut:
+
+		if !strings.HasPrefix(r.URL.Path, "/notes/") {
+			http.NotFound(w, r)
+			return
+		}
+
+		idText := strings.TrimPrefix(r.URL.Path, "/notes/")
+
+		id, err := strconv.Atoi(idText)
+		if err != nil || id < 1 {
+			http.Error(w, "Invalid note ID", http.StatusBadRequest)
+			return
+		}
+
+		var updatedNote Note
+
+		err = json.NewDecoder(r.Body).Decode(&updatedNote)
+		if err != nil {
+			http.Error(w, "Invalid JSON", http.StatusBadRequest)
+			return
+		}
+
+		for i, note := range notes {
+			if note.ID == id {
+
+				notes[i].Title = updatedNote.Title
+				notes[i].Content = updatedNote.Content
+
+				w.Header().Set("Content-Type", "application/json")
+				json.NewEncoder(w).Encode(notes[i])
+				return
+			}
+		}
+
+		http.Error(w, "Note not found", http.StatusNotFound)
+
+	// DELETE: Delete a note
+	case http.MethodDelete:
+
+		if !strings.HasPrefix(r.URL.Path, "/notes/") {
+			http.NotFound(w, r)
+			return
+		}
+
+		idText := strings.TrimPrefix(r.URL.Path, "/notes/")
+
+		id, err := strconv.Atoi(idText)
+		if err != nil || id < 1 {
+			http.Error(w, "Invalid note ID", http.StatusBadRequest)
+			return
+		}
+
+		for i, note := range notes {
+			if note.ID == id {
+
+				notes = append(notes[:i], notes[i+1:]...)
+
+				fmt.Fprintln(w, "Note deleted successfully")
+				return
+			}
+		}
+
+		http.Error(w, "Note not found", http.StatusNotFound)
+
+	default:
+		http.Error(w, "Method not allowed", http.StatusMethodNotAllowed)
+	}
+}
+
+func main() {
+
+	http.HandleFunc("/", homeHandler)
+
+	fmt.Println("Notes API running at http://localhost:8080")
+
+	log.Fatal(http.ListenAndServe(":8080", nil))
+}

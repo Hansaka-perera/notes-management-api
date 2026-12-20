@@ -220,6 +220,10 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 
 		http.Error(w, "Note not found", http.StatusNotFound)
 
+		// 		This section searches through the notes slice to find an existing note with an ID that matches the ID provided in the PUT request, updates its title and content, and sends the updated note back to the client as a JSON response. The for i, note := range notes statement uses a for loop with range to visit every note in the slice, where i represents the position (index) of the current note and note represents the current Note structure being checked. We need i because we want to modify the original note stored inside the notes slice, not just a temporary copy of it. Inside the loop, if note.ID == id compares the current note's ID with the ID extracted from the URL using the == operator, which checks whether both values are equal. For example, if the client sends PUT /notes/2, the loop searches through the notes until it finds the note with ID 2. Once a matching note is found, notes[i].Title = updatedNote.Title replaces the existing title with the new title received from the client, while notes[i].Content = updatedNote.Content replaces the existing content with the new content. We use notes[i] rather than note because note is a copy of the slice element, while notes[i] accesses the actual element stored in the slice. After updating the note, w.Header().Set("Content-Type", "application/json") tells the client that the response contains JSON data, and json.NewEncoder(w).Encode(notes[i]) converts the updated note into JSON and sends it back to the client. The return statement immediately stops the handler function after the successful update so the remaining code does not execute. If the loop finishes without finding a matching ID, http.Error(w, "Note not found", http.StatusNotFound) sends a 404 Not Found response to inform the client that the requested note does not exist. We use this process to locate and modify an existing note without creating a duplicate or changing its ID.
+
+		// Example: If the client sends PUT /notes/2 with a new title and content, the API finds note 2, updates its information, and returns the updated note as JSON. If note 2 does not exist, the API returns 404 Not Found.
+
 	// DELETE: Delete a note
 	case http.MethodDelete:
 
@@ -227,6 +231,10 @@ func homeHandler(w http.ResponseWriter, r *http.Request) {
 			http.NotFound(w, r)
 			return
 		}
+
+		// 		This section checks whether the incoming HTTP DELETE request uses the correct URL path before attempting to delete a note from our Notes Management API. The r.URL.Path expression retrieves the path portion of the incoming request URL, while strings.HasPrefix() checks whether that path starts with the text "/notes/". The exclamation mark (!) reverses the result of the check, meaning !strings.HasPrefix() becomes true when the URL does not begin with "/notes/". For example, if a client sends a DELETE request to /notes/2, the path starts with "/notes/", so the condition is false and the application continues to the next part of the code to extract the note ID and delete the requested note. However, if the client sends a request to /products/2, the condition becomes true because the path does not start with "/notes/". In that situation, http.NotFound(w, r) sends an HTTP 404 Not Found response to the client, and return immediately stops the handler function so the application does not continue with an incorrect deletion request. We use this check to ensure that the DELETE operation is performed only through the expected /notes/{id} URL format, helping our API identify the correct resource before attempting to remove it.
+
+		// Example: DELETE /notes/2 passes the URL check, while DELETE /products/2 receives a 404 Not Found response.
 
 		idText := strings.TrimPrefix(r.URL.Path, "/notes/")
 
